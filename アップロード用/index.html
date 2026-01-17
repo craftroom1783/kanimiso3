@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>空の壁紙</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@200;300;500&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Serif JP', serif;
+            background-color: #050505;
+        }
+
+        /* 導入画面：暗い部屋 */
+        #welcome-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background: radial-gradient(circle at center, #111 0%, #050505 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 3s ease-in-out, visibility 3s;
+        }
+
+        /* 格子窓のフレーム */
+        .window-frame {
+            position: relative;
+            width: 200px;
+            height: 260px;
+            border: 6px solid #1a1a1a;
+            background: #000;
+            margin-bottom: 50px;
+            box-shadow: 0 0 50px rgba(0,0,0,1), inset 0 0 20px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        /* 格子のデザイン */
+        .window-grid-h {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: #1a1a1a;
+            transform: translateY(-50%);
+            z-index: 5;
+        }
+        .window-grid-v {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: #1a1a1a;
+            transform: translateX(-50%);
+            z-index: 5;
+        }
+
+        /* カーテン */
+        .curtain {
+            position: absolute;
+            top: 0;
+            width: 55%;
+            height: 100%;
+            background: linear-gradient(90deg, #111 0%, #1a1a1a 50%, #111 100%);
+            background-size: 10px 100%;
+            transition: transform 2.5s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+            z-index: 2;
+            border: 1px solid #0a0a0a;
+        }
+        .curtain-left { left: 0; transform-origin: left; border-right: 2px solid #000; }
+        .curtain-right { right: 0; transform-origin: right; border-left: 2px solid #000; }
+
+        .window-glow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.02);
+            z-index: 1;
+        }
+
+        /* 演出開始時 */
+        .opening .curtain-left { transform: scaleX(0.1) translateX(-20px); opacity: 0.3; }
+        .opening .curtain-right { transform: scaleX(0.1) translateX(20px); opacity: 0.3; }
+        .opening .window-frame { border-color: rgba(255,255,255,0.05); }
+
+        /* 背景レイヤー */
+        .gradient-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: opacity 1.2s ease-in-out;
+            z-index: 1;
+        }
+        #bg-1 { opacity: 1; }
+        #bg-2 { opacity: 0; }
+
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            opacity: 0.15;
+            pointer-events: none;
+            background: url('https://grainy-gradients.vercel.app/noise.svg');
+        }
+
+        .main-ui {
+            position: fixed;
+            bottom: 4%;
+            left: 0;
+            width: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 1.2s ease, transform 1.2s ease;
+            pointer-events: none;
+        }
+
+        .main-ui.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .main-ui.hidden-for-shot {
+            opacity: 0 !important;
+            transform: translateY(20px) !important;
+            pointer-events: none !important;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 11px;
+            letter-spacing: 0.12em;
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .enter-btn {
+            background: none;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255,255,255,0.45);
+            padding: 14px 40px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 200;
+            letter-spacing: 0.5em;
+            cursor: pointer;
+            transition: all 1.5s cubic-bezier(0.2, 1, 0.3, 1);
+            z-index: 101;
+            backdrop-filter: blur(2px);
+        }
+
+        .enter-btn:hover {
+            border-color: rgba(255,255,255,0.6);
+            color: white;
+            letter-spacing: 0.7em;
+            background: rgba(255,255,255,0.03);
+            box-shadow: 0 0 20px rgba(255,255,255,0.05);
+        }
+
+        canvas { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen">
+        <div class="window-frame" id="window-frame">
+            <div class="window-grid-h"></div>
+            <div class="window-grid-v"></div>
+            <div class="curtain curtain-left" id="c-left"></div>
+            <div class="curtain curtain-right" id="c-right"></div>
+            <div class="window-glow"></div>
+        </div>
+        <button id="enter-app" class="enter-btn">窓を開けて空を見る</button>
+    </div>
+
+    <div id="bg-1" class="gradient-layer"></div>
+    <div id="bg-2" class="gradient-layer"></div>
+    <div class="noise"></div>
+
+    <div id="ui-container" class="main-ui">
+        <div class="text-white text-sm tracking-[0.4em] mb-1 opacity-40">空の壁紙</div>
+        
+        <div class="flex gap-3">
+            <button id="generate-btn" class="btn">新しい空</button>
+            <button id="screenshot-btn" class="btn">スクリーンショットを撮る</button>
+        </div>
+
+        <p class="text-white/20 text-[8px] mt-2 tracking-[0.1em] px-8 text-center leading-relaxed font-light">
+            お気に入りの空を、あなたの手元に。
+        </p>
+    </div>
+
+    <script>
+        const welcome = document.getElementById('welcome-screen');
+        const enterBtn = document.getElementById('enter-app');
+        const uiContainer = document.getElementById('ui-container');
+        const bg1 = document.getElementById('bg-1');
+        const bg2 = document.getElementById('bg-2');
+        const genBtn = document.getElementById('generate-btn');
+        const shotBtn = document.getElementById('screenshot-btn');
+
+        let activeLayer = 1;
+        let currentColors = [];
+
+        // 夕暮れ・黄昏時をメインにした豊富なカラーバリエーション
+        const palettes = [
+            // 夕暮れの紫とオレンジ
+            ['#2c3e50', '#fd746c'], ['#6441a5', '#2a0845'], ['#ff4e50', '#f9d423'],
+            ['#4e54c8', '#8f94fb'], ['#654ea3', '#eaafc8'], ['#ff9966', '#ff5e62'],
+            ['#7028e4', '#e5b2ca'], ['#fc00ff', '#00dbde'], ['#fe8c00', '#f83600'],
+            // 深い黄昏
+            ['#0f2027', '#203a43', '#2c5364'], ['#1a1a2e', '#16213e', '#0f3460'],
+            ['#000428', '#004e92'], ['#141e30', '#243b55'], ['#232526', '#414345'],
+            // マジックアワーのグラデーション
+            ['#fbc2eb', '#a6c1ee'], ['#84fab0', '#8fd3f4'], ['#a1c4fd', '#c2e9fb'],
+            ['#ffecd2', '#fcb69f'], ['#ff9a9e', '#fecfef'], ['#f6d365', '#fda085'],
+            ['#e14fad', '#f9d423'], ['#b721ff', '#21d4fd'], ['#30cfd0', '#330867'],
+            ['#50a7c2', '#b7f8db'], ['#89f7fe', '#66a6ff'], ['#f093fb', '#f5576c'],
+            // 燃えるような夕焼け
+            ['#ed4264', '#ffedbc'], ['#ff4b1f', '#ff9068'], ['#c0392b', '#8e44ad'],
+            ['#e96443', '#904e95'], ['#f12711', '#f5af19'], ['#7b4397', '#dc2430'],
+            // 静かな夜明け・夕景
+            ['#757f9a', '#d7dde8'], ['#485563', '#29323c'], ['#bdc3c7', '#2c3e50'],
+            ['#434343', '#000000'], ['#1e3c72', '#2a5298'], ['#051937', '#004d7a', '#008793', '#00bf72'],
+            ['#41295a', '#2f0743'], ['#eb3349', '#f45c43'], ['#4b6cb7', '#182848'],
+            ['#314755', '#26a0da'], ['#cc2b5e', '#753a88'], ['#1d2671', '#c33764']
+        ];
+
+        function generateGradient() {
+            const palette = palettes[Math.floor(Math.random() * palettes.length)];
+            currentColors = palette;
+            
+            const nextLayer = activeLayer === 1 ? 2 : 1;
+            const currentEl = document.getElementById(`bg-${activeLayer}`);
+            const nextEl = document.getElementById(`bg-${nextLayer}`);
+            
+            nextEl.style.background = `linear-gradient(180deg, ${palette.join(', ')})`;
+            
+            nextEl.style.opacity = '1';
+            currentEl.style.opacity = '0';
+            
+            activeLayer = nextLayer;
+        }
+
+        function prepareForScreenshot() {
+            uiContainer.classList.add('hidden-for-shot');
+            setTimeout(() => {
+                uiContainer.classList.remove('hidden-for-shot');
+            }, 7000);
+        }
+
+        let audioCtx = null;
+        const melody = [
+            {f: 440.00, t: 0, d: 0.4}, {f: 493.88, t: 0.5, d: 0.4}, {f: 554.37, t: 1.0, d: 0.8},
+            {f: 440.00, t: 2.0, d: 0.4}, {f: 329.63, t: 2.5, d: 0.8},
+            {f: 440.00, t: 4.0, d: 0.4}, {f: 493.88, t: 4.5, d: 0.4}, {f: 554.37, t: 5.0, d: 0.8},
+            {f: 659.25, t: 6.0, d: 0.4}, {f: 554.37, t: 6.5, d: 0.8},
+            {f: 440.00, t: 8.0, d: 0.4}, {f: 493.88, t: 8.5, d: 0.4}, {f: 554.37, t: 9.0, d: 1.2},
+            {f: 369.99, t: 10.5, d: 0.8}, {f: 329.63, t: 12.0, d: 1.5}
+        ];
+        const chords = [
+            {f: [220, 329, 440], t: 0}, {f: [196, 293, 392], t: 4},
+            {f: [174, 261, 349], t: 8}, {f: [164, 246, 329], t: 12}
+        ];
+
+        function playPianoNote(freq, start, duration) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const filter = audioCtx.createBiquadFilter();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, start);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(700, start);
+            filter.frequency.exponentialRampToValueAtTime(100, start + duration);
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.08, start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + duration);
+        }
+
+        function playSequence() {
+            const now = audioCtx.currentTime;
+            const loopLen = 16;
+            melody.forEach(n => playPianoNote(n.f, now + n.t, n.d));
+            chords.forEach(c => c.f.forEach(freq => playPianoNote(freq, now + c.t, 3.5)));
+            setTimeout(playSequence, loopLen * 1000);
+        }
+
+        enterBtn.addEventListener('click', () => {
+            welcome.classList.add('opening');
+            generateGradient();
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                playSequence();
+            }
+            setTimeout(() => {
+                welcome.style.opacity = '0';
+                setTimeout(() => {
+                    welcome.style.visibility = 'hidden';
+                    uiContainer.classList.add('visible');
+                }, 3000);
+            }, 1200);
+        });
+
+        genBtn.addEventListener('click', generateGradient);
+        shotBtn.addEventListener('click', prepareForScreenshot);
+    </script>
+</body>
+</html>
